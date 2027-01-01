@@ -17,17 +17,20 @@ const THEMES = [
 const root = document.documentElement;
 const board = document.querySelector(".board");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-let accent = THEMES[0][3], dark = true, draw = () => {};
+const still = () => calm.matches || root.dataset.still === "1";
+let accent = THEMES[0][3], dark = true, draw = () => {}, chosen = THEMES[0];
+const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+let ink = rgb(accent);
 
 function wear(theme) {
   const [, card, bg, acc, text, soft, band, onBand, corner, isDark] = theme;
   const set = { card, bg, accent: acc, text, soft, band, "on-band": onBand, corner: corner + "px" };
   for (const key in set) root.style.setProperty("--" + key, set[key]);
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(card.slice(i, i + 2), 16));
+  const [r, g, b] = rgb(card);
   root.style.setProperty("--on-card", r * 0.3 + g * 0.59 + b * 0.11 > 125 && isDark ? bg : "#fff");
   root.style.colorScheme = isDark ? "dark" : "light";
   document.querySelector('meta[name="theme-color"]').content = bg;
-  accent = acc; dark = !!isDark; draw();
+  accent = acc; dark = !!isDark; if (still()) { ink = rgb(acc); draw(); }
 }
 
 const tiles = THEMES.map((theme, n) => {
@@ -37,7 +40,7 @@ const tiles = THEMES.map((theme, n) => {
   tile.style.cssText = `--t-card:${theme[1]};--t-accent:${theme[3]};--t-band:${theme[6]};--t-on-band:${theme[7]}`;
   tile.setAttribute("aria-pressed", n === 0);
   tile.innerHTML = `<svg viewBox="47 39 22 22" aria-hidden="true"><path d="M47 48h13v13H47zM62 54h7v7h-7zM47 39h13v7H47zM62 39h7v13h-7z"/></svg><span>${theme[0]}</span>`;
-  tile.onclick = () => { tiles.forEach((t) => t.setAttribute("aria-pressed", t === tile)); wear(theme); };
+  tile.onclick = () => { tiles.forEach((t) => t.setAttribute("aria-pressed", t === tile)); chosen = theme; wear(theme); };
   board.append(tile);
   return tile;
 });
@@ -53,7 +56,7 @@ function tick() {
 tick();
 
 const canvas = document.getElementById("terrain"), pen = canvas.getContext("2d");
-let wide = 0, high = 0, at = 0, shown = true, last = 0;
+let wide = 0, high = 0, at = 0, last = 0;
 function size() {
   const scale = Math.min(devicePixelRatio || 1, 2);
   wide = canvas.clientWidth; high = canvas.clientHeight;
@@ -63,8 +66,8 @@ function size() {
 }
 draw = () => {
   pen.clearRect(0, 0, wide, high);
-  pen.fillStyle = accent;
-  const rows = 34, step = Math.max(15, wide / 74), top = high * (wide < 700 ? 0.5 : 0.2);
+  pen.fillStyle = `rgb(${ink.map(Math.round)})`;
+  const rows = 34, step = Math.max(15, wide / 74), top = high * 0.12;
   for (let r = 0; r < rows; r++) {
     const near = r / (rows - 1), y = top + Math.pow(near, 1.35) * (high - top), gap = step * (0.55 + near * 0.95);
     const count = Math.ceil(wide / gap / 2) + 1, dot = 1.1 + near * 1.7;
@@ -77,12 +80,70 @@ draw = () => {
   pen.globalAlpha = 1;
 };
 function move(now) {
-  if (!shown || calm.matches || document.hidden) { last = 0; return; }
-  if (now - last > 50) { at += last ? Math.min(now - last, 100) * 0.00022 : 0; last = now; draw(); }
+  if (still() || document.hidden) { last = 0; return; }
+  if (now - last > 50) { at += last ? Math.min(now - last, 100) * 0.00022 : 0; last = now; const aim = rgb(accent); ink = ink.map((v, i) => v + (aim[i] - v) * 0.14); draw(); }
   requestAnimationFrame(move);
 }
 const go = () => { if (!last) requestAnimationFrame(move); };
 new ResizeObserver(size).observe(canvas);
-new IntersectionObserver(([e]) => { shown = e.isIntersecting; if (shown) go(); }).observe(canvas);
+go();
 document.addEventListener("visibilitychange", go);
 calm.addEventListener("change", go);
+
+const SCENES = {
+  tuiles: THEMES[0],
+  image: THEMES[9],
+  bandeaux: ["", "#A23E86", "#0E0C20", "#E98BC0", "#F6EAF4", "#B9A3C4", "#231735", "#F3D3E6", 10, 1],
+  notifs: THEMES[5],
+  connexions: ["", "#3949AB", "#0A0F22", "#8FA2F5", "#E8EEFB", "#A5B1D8", "#161D40", "#C5CFFA", 16, 1],
+  styles: ["", "#A8408C", "#1B0E22", "#EE6AAE", "#FBEAF4", "#CDA9C2", "#35203F", "#F9D9EC", 12, 1],
+  fonds: ["", "#5B3A8C", "#130A24", "#B79CF0", "#F1EAFB", "#B6A8CF", "#281A42", "#DDCFF8", 14, 1],
+  themes: THEMES[4],
+};
+const clips = [...document.querySelectorAll("video[data-clip]")];
+const steps = [...document.querySelectorAll(".step")];
+const seen = new Set();
+let scene = null;
+function roll(clip) {
+  const on = seen.has(clip) && !still() && !document.hidden && (!clip.dataset.scene || clip.dataset.scene === scene);
+  if (on) { clip.preload = "auto"; clip.play().catch(() => {}); } else clip.pause();
+}
+const rollAll = () => clips.forEach(roll);
+function show(name) {
+  if (name === scene) return;
+  scene = name;
+  steps.forEach((s) => s.classList.toggle("on", s.dataset.scene === name));
+  if (name) clips.forEach((c) => {
+    if (!c.dataset.scene) return;
+    const on = c.dataset.scene === name;
+    if (on && !c.classList.contains("on") && c.readyState) c.currentTime = 0;
+    c.classList.toggle("on", on);
+  });
+  wear(name ? SCENES[name] : chosen);
+  rollAll();
+}
+const near = new IntersectionObserver((list) => {
+  list.forEach((e) => { e.target.near = e.isIntersecting; });
+  const now = steps.find((s) => s.near);
+  show(now ? now.dataset.scene : null);
+}, { rootMargin: "-58% 0px -41% 0px" });
+steps.forEach((s) => near.observe(s));
+const sight = new IntersectionObserver((list) => {
+  list.forEach((e) => { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); roll(e.target); });
+}, { rootMargin: "10% 0px" });
+clips.forEach((c) => sight.observe(c));
+document.addEventListener("visibilitychange", rollAll);
+
+const halt = document.getElementById("halt");
+halt.onclick = () => {
+  const stop = root.dataset.still !== "1";
+  root.dataset.still = stop ? "1" : "";
+  halt.textContent = stop ? halt.dataset.start : halt.dataset.stop;
+  rollAll(); go();
+};
+if (calm.matches) halt.hidden = true;
+
+const demo = document.querySelector("dialog"), film = demo.querySelector("video");
+document.getElementById("watch").onclick = () => { demo.showModal(); film.play().catch(() => {}); };
+demo.addEventListener("close", () => film.pause());
+demo.addEventListener("click", (e) => { if (e.target === demo) demo.close(); });
