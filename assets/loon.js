@@ -94,6 +94,7 @@ const SCENES = {
   tuiles: THEMES[0],
   image: THEMES[9],
   bandeaux: ["", "#A23E86", "#0E0C20", "#E98BC0", "#F6EAF4", "#B9A3C4", "#231735", "#F3D3E6", 10, 1],
+  recherche: THEMES[3],
   notifs: THEMES[5],
   connexions: ["", "#3949AB", "#0A0F22", "#8FA2F5", "#E8EEFB", "#A5B1D8", "#161D40", "#C5CFFA", 16, 1],
   styles: ["", "#A8408C", "#1B0E22", "#EE6AAE", "#FBEAF4", "#CDA9C2", "#35203F", "#F9D9EC", 12, 1],
