@@ -33,6 +33,11 @@ p { margin: 0; text-wrap: pretty; }
 .brand svg { width: 2.25rem; height: 2.25rem; border-radius: .6rem; display: block; }
 .top nav { display: flex; gap: clamp(.9rem, 3vw, 1.25rem); font-size: .9375rem; }
 .top nav a { padding-block: .6rem; }
+.top nav { align-items: center; }
+.top .tube { display: inline-flex; align-items: center; gap: .4rem; }
+.tube svg { width: 1.5rem; height: 1.5rem; fill: var(--accent); }
+.short { display: none; }
+@media (max-width: 34rem) { .top { flex-wrap: wrap; gap: 0 .75rem; } .brand { gap: .5rem; } .top nav { gap: .85rem; } .long { display: none; } .short { display: inline; } .tube span { display: none; } .tube svg { width: 1.75rem; height: 1.75rem; } }
 
 #terrain { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .hello { display: grid; gap: 2.5rem clamp(2rem, 6vw, 5rem); align-items: center; padding-block: clamp(1.25rem, 3vw, 2.5rem) clamp(3rem, 8vw, 6rem); }
